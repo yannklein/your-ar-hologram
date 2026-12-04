@@ -31,10 +31,12 @@ RUN printf '%s\n' \
 #   libpq5                -> pg gem
 #   libmagickwand         -> rmagick (QR marker generation)
 #   libimage-exiftool-perl-> `exiftool` used for depth images
+#   shared-mime-info      -> mimemagic gem (via carrierwave)
 #   curl                  -> container healthcheck
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y \
-      curl libpq5 libmagickwand-6.q16-6 libimage-exiftool-perl libxml2 libxslt1.1 && \
+      curl libpq5 libmagickwand-6.q16-6 libimage-exiftool-perl shared-mime-info \
+      libxml2 libxslt1.1 && \
     rm -rf /var/lib/apt/lists/* /var/cache/apt/archives
 
 
@@ -75,6 +77,8 @@ FROM base
 
 COPY --from=build /usr/local/bundle /usr/local/bundle
 COPY --from=build /rails /rails
+# autoprefixer-rails / uglifier load ExecJS at boot, which needs a JS runtime.
+COPY --from=build /usr/local/bin/node /usr/local/bin/node
 
 RUN useradd rails --create-home --shell /bin/bash && \
     mkdir -p log tmp/pids storage && \
