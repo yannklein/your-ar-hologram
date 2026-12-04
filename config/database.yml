@@ -80,6 +80,4 @@ test:
 #
 production:
   <<: *default
-  database: your-ar-hologram_production
-  username: your-ar-hologram
-  password: <%= ENV['YOUR-AR-HOLOGRAM_DATABASE_PASSWORD'] %>
+  url: <%= ENV['DATABASE_URL'] %>

@@ -1,0 +1,13 @@
+#!/bin/bash
+set -e
+
+# Remove a stale pid file left behind by an unclean shutdown.
+rm -f /rails/tmp/pids/server.pid
+
+# Only the web process prepares the database (create + migrate), so the
+# Sidekiq worker doesn't race it.
+if [[ "$*" == *puma* || "$*" == *"rails server"* ]]; then
+  bundle exec rails db:prepare
+fi
+
+exec "$@"
