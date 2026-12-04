@@ -6,6 +6,7 @@
     <%= f.input :description, label: 'Or maybe a more inspiring description?', as: :text, :input_html => {:style => 'width: 100%', :rows => 5 } %>
     <%= f.input :video, label: 'Or a new video 😎👇'%>
     <%= f.input :marker_pattern, as: :hidden %>
+    <%= f.input :qr_code, as: :hidden %>
 
     <%= f.button :submit, value: 'Save', class: 'btn btn-primary' %>
     <%= link_to 'Back without saving', hologram_path(@hologram), class: 'btn btn-secondary' %>

@@ -85,6 +85,8 @@ class HologramsController < ApplicationController
   def edit
     @hologram = Hologram.find(params[:id])
     @qr_code = create_raw_qrcode(@hologram.id)
+    # Not saved yet: the form submits it with the marker pattern built from it.
+    @hologram.qr_code = @qr_code
     @qrcode_png = to_png(@qr_code)
   end
 
@@ -123,10 +125,9 @@ class HologramsController < ApplicationController
 
   def create_raw_qrcode(new_holo_id)
     # Produce the hologram live url
-    live_url = "#{root_url}/holograms/#{new_holo_id}/live"
-    live_url = live_url.sub("http:", "https:")
+    hologram_live_url = live_url(new_holo_id, protocol: "https")
     # Create the QR code PGN image
-    barcode = Barby::QrCode.new(live_url, level: :q, size: 5)
+    barcode = Barby::QrCode.new(hologram_live_url, level: :q, size: 5)
     Base64.encode64(barcode.to_png(xdim: 5))
   end
 
