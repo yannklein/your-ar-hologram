@@ -4,7 +4,7 @@ class User < ApplicationRecord
   # :confirmable, :lockable, :timeoutable, :trackable and :omniauthable
   devise :database_authenticatable, :registerable,
          :recoverable, :rememberable, :validatable
-  has_many :holograms
+  has_many :holograms, foreign_key: "holobo_user_id"
   mount_uploader :picture, MediaUploader
 
   after_create :set_default_avatar
