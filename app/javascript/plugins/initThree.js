@@ -7,42 +7,43 @@ import Swal from 'sweetalert2';
 let isVideoPlay = false;
 let videoElement;
 
-const onDocumentTouchStart = (event) => {
-
-    event.preventDefault();
-
-    event.clientX = event.touches[0].clientX;
-    event.clientY = event.touches[0].clientY;
-    onDocumentMouseDown( event );
-
-}
-
-const onDocumentMouseDown = (event) => {
-
-  if (window.holoDepth) {
+// Tap (or click) on the hologram: play / pause its video.
+// A single click listener: a tap also fires touchstart and mousedown, which
+// used to start the video and pause it right away. Click also counts as the
+// user gesture browsers require to play a video with sound.
+const onHologramClick = (event) => {
+  if (window.holoDepth || !window.videoPlane) {
+    return;
+  }
+  // taps on the welcome popups are not meant for the hologram behind them
+  if (event.target.closest && event.target.closest('.swal2-container')) {
+    return;
+  }
+  // the hologram is only there while the QR code is seen
+  if (!isMarkerVisible()) {
     return;
   }
   const raycaster = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
-
-  event.preventDefault();
 
   mouse.x = ( event.clientX / window.innerWidth ) * 2 - 1;
   mouse.y = - ( event.clientY / window.innerHeight ) * 2 + 1;
 
   raycaster.setFromCamera( mouse, window.camera );
 
-  const videoPlaneArray = [window.videoPlane];
-
-  const videoIntersects = raycaster.intersectObjects( videoPlaneArray );
+  const videoIntersects = raycaster.intersectObjects( [window.videoPlane] );
 
   if ( videoIntersects.length > 0) {
-    if(videoElement.paused == true){
-      videoElement.play();
+    if (!isVideoPlay) {
       isVideoPlay = true;
-    }else{
-      videoElement.pause();
+      const playing = videoElement.play();
+      // refused (no user gesture recognized...): stay paused, next tap retries
+      if (playing && playing.catch) {
+        playing.catch(() => { isVideoPlay = false; });
+      }
+    } else {
       isVideoPlay = false;
+      videoElement.pause();
     }
   }
 }
@@ -450,8 +451,7 @@ const initThree = (holoVideo, qrcodePatt, isSimulation = false, options = {}) =>
     })
   })
 
-  document.addEventListener( 'mousedown', onDocumentMouseDown, false );
-  document.addEventListener( 'touchstart', onDocumentTouchStart, false );
+  document.addEventListener( 'click', onHologramClick, false );
 }
 
 export { initThree };
