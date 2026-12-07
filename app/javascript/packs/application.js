@@ -13,7 +13,7 @@ if (document.querySelector(".live-hologram")) {
   if (window.holoScreenQR && !isSimulation) {
     // QR code scanned on a screen: track that QR code, hologram stands up facing the viewer
     createPatternURL(window.holoScreenQR).then((screenPatt) => {
-      initThree(window.holoVideo, screenPatt, isSimulation, { screen: true, tableMarker: window.holoTableMarker });
+      initThree(window.holoVideo, screenPatt, isSimulation, { screen: true, printedMarker: window.holoPrintedMarker });
     });
   } else {
     initThree(window.holoVideo, window.holoQRPatt, isSimulation);

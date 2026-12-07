@@ -8,6 +8,6 @@
   <% if @screen_qrcode_png %>
   // Scanned from a screen: track the screen QR code and stand the hologram up
   window.holoScreenQR = `<%= @screen_qrcode_png.squish %>`;
-  window.holoTableMarker = `<%= @marker_png.squish %>`;
+  window.holoPrintedMarker = `<%= @marker_png.squish %>`;
   <% end %>
 </script>

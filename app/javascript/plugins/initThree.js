@@ -267,10 +267,27 @@ const addHoloMeshPhoto = async (subScene) => {
   subScene.add( points );
 };
 
-// Scene for a QR code scanned on a vertical screen: a mini table pops out of
-// the screen, with the printed QR code lying on it and the hologram on top.
+// Wood grain for the coaster top: concentric rings around its center
+const createWoodTexture = () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#a8743f';
+  context.fillRect(0, 0, 256, 256);
+  for (let radius = 128; radius > 0; radius -= 4 + Math.random() * 6) {
+    context.beginPath();
+    context.arc(128 + Math.random() * 3, 128 + Math.random() * 3, radius, 0, 2 * Math.PI);
+    context.strokeStyle = `rgba(90, 52, 20, ${0.15 + Math.random() * 0.25})`;
+    context.lineWidth = 1 + Math.random() * 2;
+    context.stroke();
+  }
+  return new THREE.CanvasTexture(canvas);
+};
+
+// Scene for a QR code scanned on a vertical screen: a wooden coaster floats in
+// front of the screen, with the printed QR code on it and the hologram on top.
 // Returns the group the hologram must be added to.
-const addScreenStage = (arWorldRoot, tableMarker) => {
+const addScreenStage = (arWorldRoot, printedMarker) => {
   // The marker lies in its XZ plane, Y pointing out of it (towards the viewer
   // when on a screen) and -Z pointing to the top of the QR code. Turning the
   // stage by -90° around X makes its Y axis point up the screen and its Z axis
@@ -281,53 +298,44 @@ const addScreenStage = (arWorldRoot, tableMarker) => {
   stage.scale.multiplyScalar(0.6);
   arWorldRoot.add(stage);
 
-  // Table (in marker width units), its top just under the screen QR code
+  // Coaster (in marker width units), just under the screen QR code: wide
+  // enough for the printed QR code (diagonal 1.41) to fit on it
+  const radius = 0.8;
+  const thickness = 0.06;
   const topY = -0.6;
-  const width = 3.6;
-  const depth = 3.2;
-  const thickness = 0.12;
-  const legHeight = 1.2;
-  const woodMaterial = new THREE.MeshLambertMaterial({ color: 0x7a5230 });
-  const legMaterial = new THREE.MeshLambertMaterial({ color: 0x553820 });
+  // photos (depth mesh) are built 2 units behind their QR code, leave them room
+  const distance = window.holoDepth ? 2.2 : 1.2;
 
-  // Light so that the table faces get some shading (on top of the ambient light)
+  // Light so that the coaster edge gets some shading (on top of the ambient light)
   const sun = new THREE.DirectionalLight(0xffffff, 0.5);
-  sun.position.set(1, 3, depth / 2 + 2);
-  sun.target.position.set(0, topY, depth / 2);
+  sun.position.set(1, topY + 3, distance + 2);
+  sun.target.position.set(0, topY, distance);
   stage.add(sun);
   stage.add(sun.target);
 
-  const tableTop = new THREE.Mesh(new THREE.BoxGeometry(width, thickness, depth), woodMaterial);
-  tableTop.position.set(0, topY - thickness / 2, depth / 2);
-  stage.add(tableTop);
-
-  const legSize = 0.14;
-  const legGeometry = new THREE.BoxGeometry(legSize, legHeight, legSize);
-  [-1, 1].forEach((sideX) => {
-    [-1, 1].forEach((sideZ) => {
-      const leg = new THREE.Mesh(legGeometry, legMaterial);
-      leg.position.set(
-        sideX * (width / 2 - legSize),
-        topY - thickness - legHeight / 2,
-        depth / 2 + sideZ * (depth / 2 - legSize)
-      );
-      stage.add(leg);
-    });
-  });
-
-  // Where the hologram stands: the printed QR code on the table
+  // Where the hologram stands: the printed QR code on the coaster
   const holoSpot = new THREE.Group();
-  // photos (depth mesh) are built 2 units behind their QR code, leave them room
-  holoSpot.position.set(0, topY, window.holoDepth ? depth - 0.8 : depth / 2);
+  holoSpot.position.set(0, topY, distance);
   stage.add(holoSpot);
 
-  const tableQR = new THREE.Mesh(
-    new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load(tableMarker) })
+  const coaster = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, thickness, 48),
+    [
+      new THREE.MeshLambertMaterial({ color: 0x6e4826 }),              // edge
+      new THREE.MeshLambertMaterial({ map: createWoodTexture() }),    // top
+      new THREE.MeshLambertMaterial({ color: 0x553820 }),              // bottom
+    ]
   );
-  tableQR.rotation.x = - Math.PI / 2;
-  tableQR.position.y = 0.005; // avoid z-fighting with the table top
-  holoSpot.add(tableQR);
+  coaster.position.y = - thickness / 2;
+  holoSpot.add(coaster);
+
+  const coasterQR = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load(printedMarker) })
+  );
+  coasterQR.rotation.x = - Math.PI / 2;
+  coasterQR.position.y = 0.005; // avoid z-fighting with the coaster top
+  holoSpot.add(coasterQR);
 
   return holoSpot;
 };
@@ -405,7 +413,7 @@ const initThree = (holoVideo, qrcodePatt, isSimulation = false, options = {}) =>
   // all.add(logo);
 
   if (options.screen) {
-    addScreenStage(arWorldRoot, options.tableMarker).add(all);
+    addScreenStage(arWorldRoot, options.printedMarker).add(all);
   } else {
     arWorldRoot.add(all);
   }

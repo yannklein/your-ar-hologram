@@ -37,7 +37,7 @@ class HologramsController < ApplicationController
     live
     # Raw screen QR code: the AR pattern is built from it in the browser
     @screen_qrcode_png = to_png(create_raw_qrcode(@hologram.id, screen: true))
-    # Printed marker, laid on the virtual table under the hologram
+    # Printed marker, laid on the virtual coaster under the hologram
     @marker_png = create_marker(@hologram.qr_code)
     render :live
   end
