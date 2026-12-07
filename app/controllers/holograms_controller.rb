@@ -1,4 +1,5 @@
 # init barby & magick libraries
+require 'open-uri'
 require 'barby'
 require 'barby/barcode'
 require 'barby/barcode/qr_code'
@@ -84,7 +85,7 @@ class HologramsController < ApplicationController
   def color_pick
     @hologram = Hologram.find(params[:id])
     hologram_url = Cloudinary::Utils.cloudinary_url(@hologram.video, :format => :png)
-    @hologram_base64 = "data:image/png;base64,#{Base64.encode64(open(hologram_url) { |io| io.read })}"
+    @hologram_base64 = "data:image/png;base64,#{Base64.encode64(URI.open(hologram_url, &:read))}"
   end
 
   def color_save
