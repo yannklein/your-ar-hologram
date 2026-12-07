@@ -27,7 +27,7 @@
           <% end %>
           <p><em>From <%= hologram.user.nickname %></em></p>
         </div>
-        <%= cl_image_tag hologram.video, :format=>"jpg", :width=>1200, :height=>800, :gravity => :face, :crop=>"crop", :start_offset=>"1" %>
+        <%= hologram_thumbnail_tag(hologram) %>
         <div class="card-hologram-description">
           <% unless hologram.description.blank? %>
             <% if hologram.description.size >= 60 %>

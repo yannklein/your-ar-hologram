@@ -13,7 +13,7 @@
     text-decoration: none;
     color: black;
   }
-  img {
+  .holo-thumb {
     height: 120px;
   }
 }
@@ -57,7 +57,7 @@
 }
 @media (max-width: 1000px) {
   .user-cards-hologram {
-    img {
+    .holo-thumb {
       height: 160px;
     }
   }

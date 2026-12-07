@@ -1,0 +1,67 @@
+// Hologram thumbnails: keyed figure in a dark room, lit by a projector
+.holo-thumb {
+  position: relative;
+  height: 200px;
+  overflow: hidden;
+  border-radius: 4px;
+  background:
+    radial-gradient(ellipse 45% 10% at 50% 100%, rgba(120, 220, 255, 0.9), rgba(55, 201, 255, 0.25) 60%, transparent 100%),
+    radial-gradient(ellipse 80% 70% at 50% 100%, rgba(55, 201, 255, 0.18), transparent 70%),
+    radial-gradient(circle at 50% 35%, #0c2238, #03080f 80%);
+  box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8);
+}
+/* projector light cone */
+.holo-thumb::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  clip-path: polygon(42% 100%, 58% 100%, 95% 0, 5% 0);
+  background: linear-gradient(to top, rgba(55, 201, 255, 0.28), rgba(55, 201, 255, 0.03) 85%);
+  pointer-events: none;
+}
+.holo-thumb img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  filter: grayscale(1) sepia(1) hue-rotate(160deg) saturate(2.5) brightness(1.1) contrast(1.1)
+    drop-shadow(0 0 6px rgba(55, 201, 255, 0.7));
+  opacity: 0.8;
+  mix-blend-mode: screen;
+  box-shadow: none;
+  animation: holo-flicker 5s infinite;
+}
+/* scanlines + a glitch band slowly sweeping down */
+.holo-thumb::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background:
+    linear-gradient(to bottom, transparent 0%, rgba(120, 220, 255, 0.12) 50%, transparent 100%) 0 0 / 100% 30% no-repeat,
+    repeating-linear-gradient(to bottom, rgba(3, 8, 15, 0.45) 0 1px, transparent 1px 3px);
+  pointer-events: none;
+  animation: holo-sweep 4s linear infinite;
+}
+@keyframes holo-flicker {
+  0%, 100% { opacity: 0.8; transform: none; }
+  46% { opacity: 0.8; transform: none; }
+  47% { opacity: 0.45; transform: translateX(2px); }
+  48% { opacity: 0.85; transform: translateX(-1px); }
+  49% { opacity: 0.6; transform: none; }
+  50% { opacity: 0.8; }
+  80% { opacity: 0.72; }
+}
+@keyframes holo-sweep {
+  from { background-position: 0 -40%, 0 0; }
+  to { background-position: 0 140%, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holo-thumb img, .holo-thumb::after { animation: none; }
+}
