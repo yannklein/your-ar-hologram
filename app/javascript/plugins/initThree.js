@@ -428,10 +428,18 @@ const addScreenStage = (arWorldRoot, printedMarker) => {
 
   const projectorQR = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
-    new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load(printedMarker) })
+    new THREE.MeshBasicMaterial({
+      map: new THREE.TextureLoader().load(printedMarker),
+      // drawn in front of the projector top even where the depth buffer can't
+      // tell them apart (phones often have a coarse one)
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -4,
+    })
   );
   projectorQR.rotation.x = - Math.PI / 2;
-  projectorQR.position.y = 0.005; // avoid z-fighting with the projector top
+  // slightly above the projector top, so the two textures don't interfere
+  projectorQR.position.y = 0.02;
   holoSpot.add(projectorQR);
 
   return holoSpot;
