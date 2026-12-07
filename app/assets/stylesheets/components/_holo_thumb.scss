@@ -28,14 +28,12 @@
   height: 100%;
   object-fit: cover;
   object-position: 50% 30%;
-  filter: grayscale(1) sepia(1) hue-rotate(160deg) saturate(2.5) brightness(1.1) contrast(1.1)
-    drop-shadow(0 0 6px rgba(55, 201, 255, 0.7));
-  opacity: 0.8;
-  mix-blend-mode: screen;
+  // natural colors, slightly cooled down, with a blue glow around the figure
+  filter: saturate(0.85) brightness(1.05) drop-shadow(0 0 5px rgba(55, 201, 255, 0.6));
   box-shadow: none;
   animation: holo-flicker 5s infinite;
 }
-/* scanlines + a glitch band slowly sweeping down */
+/* light blue tint, faint scanlines and a glitch band slowly sweeping down */
 .holo-thumb::after {
   content: "";
   position: absolute;
@@ -45,22 +43,21 @@
   left: 0;
   background:
     linear-gradient(to bottom, transparent 0%, rgba(120, 220, 255, 0.12) 50%, transparent 100%) 0 0 / 100% 30% no-repeat,
-    repeating-linear-gradient(to bottom, rgba(3, 8, 15, 0.45) 0 1px, transparent 1px 3px);
+    repeating-linear-gradient(to bottom, rgba(3, 8, 15, 0.15) 0 1px, transparent 1px 4px),
+    linear-gradient(rgba(55, 201, 255, 0.08), rgba(55, 201, 255, 0.08));
   pointer-events: none;
   animation: holo-sweep 4s linear infinite;
 }
+/* a short glitch every few seconds */
 @keyframes holo-flicker {
-  0%, 100% { opacity: 0.8; transform: none; }
-  46% { opacity: 0.8; transform: none; }
-  47% { opacity: 0.45; transform: translateX(2px); }
-  48% { opacity: 0.85; transform: translateX(-1px); }
-  49% { opacity: 0.6; transform: none; }
-  50% { opacity: 0.8; }
-  80% { opacity: 0.72; }
+  0%, 46%, 50%, 100% { opacity: 1; transform: none; }
+  47% { opacity: 0.75; transform: translateX(2px); }
+  48% { opacity: 1; transform: translateX(-1px); }
+  49% { opacity: 0.85; transform: none; }
 }
 @keyframes holo-sweep {
-  from { background-position: 0 -40%, 0 0; }
-  to { background-position: 0 140%, 0 0; }
+  from { background-position: 0 -40%, 0 0, 0 0; }
+  to { background-position: 0 140%, 0 0, 0 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   .holo-thumb img, .holo-thumb::after { animation: none; }
