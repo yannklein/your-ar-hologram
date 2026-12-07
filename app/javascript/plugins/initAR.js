@@ -3,7 +3,7 @@ import {THREEx, WebAR } from '../vendor/ar.js';
 //Initialisation of AR JS
 let artoolkitMarker;
 
-const initARJS = (scene, camera, onRenderFcts, renderer, qrcodePatt, isSimulation) => {
+const initARJS = (scene, camera, onRenderFcts, renderer, qrcodePatt, isSimulation, options = {}) => {
 
   ////////////////////////////////////////////////////////////////////////////////
   //          handle arToolkitSource
@@ -48,8 +48,10 @@ const initARJS = (scene, camera, onRenderFcts, renderer, qrcodePatt, isSimulatio
     cameraParametersUrl: THREEx.ArToolkitContext.baseURL + '../data/data/camera_para.dat',
     detectionMode: 'mono',
     maxDetectionRate: 30,
-    canvasWidth: 80*3,
-    canvasHeight: 60*3,
+    // A screen QR code is seen head-on, where small errors on its corners turn
+    // into big tilt errors: find the corners in a finer image there
+    canvasWidth: options.screen ? 640 : 80*3,
+    canvasHeight: options.screen ? 480 : 60*3,
   });
   // initialize it
   arToolkitContext.init(function onCompleted(){
@@ -84,6 +86,9 @@ const initARJS = (scene, camera, onRenderFcts, renderer, qrcodePatt, isSimulatio
     lerpScale: 1,
   });
   onRenderFcts.push(function(delta){
+    if (options.screen) {
+      adaptSmoothing(smoothedControls, smoothedRoot, markerRoot);
+    }
     smoothedControls.update(markerRoot);
     // console.log(artoolkitMarker.object3d.visible);
     let elements = document.querySelectorAll(".manual-display");
@@ -100,6 +105,22 @@ const initARJS = (scene, camera, onRenderFcts, renderer, qrcodePatt, isSimulatio
 
   return smoothedRoot;
 }
+
+// Screen mode: the hologram floats away from the QR code, which magnifies the
+// tracking noise into shaking. Smooth hard while the detected pose only
+// jitters around, and follow quickly when it really moves (the phone moved).
+const adaptSmoothing = (smoothedControls, smoothedRoot, markerRoot) => {
+  if (!smoothedRoot.visible) {
+    return;
+  }
+  const distance = markerRoot.position.length() || 1;
+  // moves relative to the distance to the QR code: depth noise grows with it
+  const move = smoothedRoot.position.distanceTo(markerRoot.position) / distance;
+  const turn = smoothedRoot.quaternion.angleTo(markerRoot.quaternion);
+  const clamp = (value) => Math.min(1, value);
+  smoothedControls.parameters.lerpPosition = clamp(0.04 + move * 4);
+  smoothedControls.parameters.lerpQuaternion = clamp(0.03 + turn * 1.5);
+};
 
 const isMarkerVisible = () => artoolkitMarker.object3d.visible;
 

@@ -475,7 +475,7 @@ const initThree = (holoVideo, qrcodePatt, isSimulation = false, options = {}) =>
   scene.add( light );
 
   // init AR World
-  const arWorldRoot = initARJS(scene, camera, onRenderFcts, renderer, qrcodePatt, isSimulation)
+  const arWorldRoot = initARJS(scene, camera, onRenderFcts, renderer, qrcodePatt, isSimulation, { screen: options.screen })
 
   // Add the objects in the scene
 
