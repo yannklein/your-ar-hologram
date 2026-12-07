@@ -268,26 +268,94 @@ const addHoloMeshPhoto = async (subScene) => {
   subScene.add( points );
 };
 
-// Wood grain for the coaster top: concentric rings around its center
-const createWoodTexture = () => {
+const HOLO_CYAN = 0x5fd8ff;
+
+// Top of the holo-projector: dark machined metal, grooves, panel lines and
+// small glowing lights around a cyan emitter ring
+const createProjectorTexture = () => {
+  const size = 512;
+  const center = size / 2;
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 256;
+  canvas.width = canvas.height = size;
   const context = canvas.getContext('2d');
-  context.fillStyle = '#a8743f';
-  context.fillRect(0, 0, 256, 256);
-  for (let radius = 128; radius > 0; radius -= 4 + Math.random() * 6) {
+  const ring = (fraction) => fraction * center;
+
+  const metal = context.createRadialGradient(center, center, 0, center, center, center);
+  metal.addColorStop(0, '#4a525c');
+  metal.addColorStop(0.7, '#2b3138');
+  metal.addColorStop(1, '#15181c');
+  context.fillStyle = metal;
+  context.fillRect(0, 0, size, size);
+
+  // machined grooves: dark line with a faint highlight next to it
+  [0.98, 0.9, 0.8, 0.62].forEach((fraction) => {
+    context.lineWidth = 3;
+    context.strokeStyle = 'rgba(0, 0, 0, 0.6)';
     context.beginPath();
-    context.arc(128 + Math.random() * 3, 128 + Math.random() * 3, radius, 0, 2 * Math.PI);
-    context.strokeStyle = `rgba(90, 52, 20, ${0.15 + Math.random() * 0.25})`;
-    context.lineWidth = 1 + Math.random() * 2;
+    context.arc(center, center, ring(fraction), 0, 2 * Math.PI);
     context.stroke();
+    context.lineWidth = 1.5;
+    context.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    context.beginPath();
+    context.arc(center, center, ring(fraction) + 2.5, 0, 2 * Math.PI);
+    context.stroke();
+  });
+
+  // panel lines between the two outer grooves, and a light in every other panel
+  const panels = 12;
+  for (let i = 0; i < panels; i++) {
+    const angle = (i / panels) * 2 * Math.PI;
+    context.lineWidth = 2;
+    context.strokeStyle = 'rgba(0, 0, 0, 0.7)';
+    context.beginPath();
+    context.moveTo(center + Math.cos(angle) * ring(0.8), center + Math.sin(angle) * ring(0.8));
+    context.lineTo(center + Math.cos(angle) * ring(0.9), center + Math.sin(angle) * ring(0.9));
+    context.stroke();
+    if (i % 2 === 0) {
+      const lightAngle = angle + Math.PI / panels;
+      context.save();
+      context.shadowColor = '#5fd8ff';
+      context.shadowBlur = 10;
+      context.fillStyle = '#bff0ff';
+      context.beginPath();
+      context.arc(center + Math.cos(lightAngle) * ring(0.85), center + Math.sin(lightAngle) * ring(0.85), 5, 0, 2 * Math.PI);
+      context.fill();
+      context.restore();
+    }
   }
+
+  // emitter ring
+  context.save();
+  context.shadowColor = '#5fd8ff';
+  context.shadowBlur = 14;
+  context.lineWidth = 5;
+  context.strokeStyle = '#5fd8ff';
+  context.beginPath();
+  context.arc(center, center, ring(0.94), 0, 2 * Math.PI);
+  context.stroke();
+  context.restore();
+
   return new THREE.CanvasTexture(canvas);
 };
 
-// Scene for a QR code scanned on a vertical screen: a wooden coaster floats in
-// front of the screen, with the printed QR code on it and the hologram on top.
-// Returns the group the hologram must be added to.
+// Projection beam fading out upwards (alpha map: white = opaque)
+const createBeamAlphaTexture = () => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 4;
+  canvas.height = 128;
+  const context = canvas.getContext('2d');
+  const fade = context.createLinearGradient(0, 0, 0, 128);
+  fade.addColorStop(0, 'black');   // top of the beam
+  fade.addColorStop(1, 'white');   // at the projector
+  context.fillStyle = fade;
+  context.fillRect(0, 0, 4, 128);
+  return new THREE.CanvasTexture(canvas);
+};
+
+// Scene for a QR code scanned on a vertical screen: a small sci-fi
+// holo-projector floats in front of the screen, with the printed QR code on
+// it and the hologram projected on top. Returns the group the hologram must
+// be added to.
 const addScreenStage = (arWorldRoot, printedMarker) => {
   // The marker lies in its XZ plane, Y pointing out of it (towards the viewer
   // when on a screen) and -Z pointing to the top of the QR code. Turning the
@@ -299,44 +367,72 @@ const addScreenStage = (arWorldRoot, printedMarker) => {
   stage.scale.multiplyScalar(0.6);
   arWorldRoot.add(stage);
 
-  // Coaster (in marker width units), just under the screen QR code: wide
-  // enough for the printed QR code (diagonal 1.41) to fit on it
-  const radius = 0.8;
-  const thickness = 0.06;
+  // Projector (in marker width units), just under the screen QR code: wide
+  // enough for the printed QR code (diagonal 1.41) to leave its lights visible
+  const radius = 0.9;
+  const thickness = 0.1;
   const topY = -0.6;
   // photos (depth mesh) are built 2 units behind their QR code, leave them room
   const distance = window.holoDepth ? 2.2 : 1.2;
 
-  // Light so that the coaster edge gets some shading (on top of the ambient light)
+  // Light giving the metal edge some sheen (on top of the ambient light)
   const sun = new THREE.DirectionalLight(0xffffff, 0.5);
   sun.position.set(1, topY + 3, distance + 2);
   sun.target.position.set(0, topY, distance);
   stage.add(sun);
   stage.add(sun.target);
 
-  // Where the hologram stands: the printed QR code on the coaster
+  // Where the hologram stands: the printed QR code on the projector
   const holoSpot = new THREE.Group();
   holoSpot.position.set(0, topY, distance);
   stage.add(holoSpot);
 
-  const coaster = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius, radius, thickness, 48),
+  const projector = new THREE.Mesh(
+    // slightly tapered body
+    new THREE.CylinderGeometry(radius, radius * 0.88, thickness, 64),
     [
-      new THREE.MeshLambertMaterial({ color: 0x6e4826 }),              // edge
-      new THREE.MeshLambertMaterial({ map: createWoodTexture() }),    // top
-      new THREE.MeshLambertMaterial({ color: 0x553820 }),              // bottom
+      new THREE.MeshPhongMaterial({ color: 0x2c323a, specular: 0x8899aa, shininess: 40 }), // edge
+      new THREE.MeshBasicMaterial({ map: createProjectorTexture() }),                       // top
+      new THREE.MeshBasicMaterial({ color: 0x15181c }),                                      // bottom
     ]
   );
-  coaster.position.y = - thickness / 2;
-  holoSpot.add(coaster);
+  projector.position.y = - thickness / 2;
+  holoSpot.add(projector);
 
-  const coasterQR = new THREE.Mesh(
+  // glowing rim and projection beam, softly pulsing
+  const rimMaterial = new THREE.MeshBasicMaterial({
+    color: HOLO_CYAN, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  });
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.97, 0.018, 8, 96), rimMaterial);
+  rim.rotation.x = Math.PI / 2;
+  rim.position.y = - thickness * 0.35;
+  holoSpot.add(rim);
+
+  const beamHeight = 1.9;
+  const beamMaterial = new THREE.MeshBasicMaterial({
+    color: HOLO_CYAN, alphaMap: createBeamAlphaTexture(), transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius * 1.5, radius * 0.75, beamHeight, 48, 1, true),
+    beamMaterial
+  );
+  beam.position.y = beamHeight / 2;
+  holoSpot.add(beam);
+
+  rim.onBeforeRender = () => {
+    const pulse = Math.sin(performance.now() / 1000 * 3);
+    rimMaterial.opacity = 0.75 + 0.25 * pulse;
+    beamMaterial.opacity = 0.16 + 0.04 * pulse;
+  };
+
+  const projectorQR = new THREE.Mesh(
     new THREE.PlaneGeometry(1, 1),
     new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load(printedMarker) })
   );
-  coasterQR.rotation.x = - Math.PI / 2;
-  coasterQR.position.y = 0.005; // avoid z-fighting with the coaster top
-  holoSpot.add(coasterQR);
+  projectorQR.rotation.x = - Math.PI / 2;
+  projectorQR.position.y = 0.005; // avoid z-fighting with the projector top
+  holoSpot.add(projectorQR);
 
   return holoSpot;
 };
