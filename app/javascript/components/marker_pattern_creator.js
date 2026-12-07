@@ -9,7 +9,8 @@ const encodeImageURL = (imageURL, onComplete) => {
   image.src = imageURL;
 }
 
-const encodeImage = (image) => {
+// Build the ARToolkit pattern file content (16x16, 4 orientations) of an image
+const createPatternString = (image) => {
   // copy image on canvas
   var canvas = document.createElement('canvas');
   var context = canvas.getContext('2d')
@@ -49,14 +50,23 @@ const encodeImage = (image) => {
       }
     }
   }
-  // console.log(patternFileString);
-  // window.pattern = patternFileString;
-  // debugger
-  document.querySelector("#hologram_marker_pattern").value = patternFileString;
+  return patternFileString;
 }
 
 const initMarkerPatternCreator = (imageURL) => {
-  encodeImageURL(imageURL, encodeImage);
+  encodeImageURL(imageURL, (image) => {
+    document.querySelector("#hologram_marker_pattern").value = createPatternString(image);
+  });
 };
 
-export { initMarkerPatternCreator };
+// Same pattern as the saved one, served as a local file URL for ARToolkit
+const createPatternURL = (imageURL) => {
+  return new Promise((resolve) => {
+    encodeImageURL(imageURL, (image) => {
+      const blob = new Blob([createPatternString(image)], { type: 'text/plain' });
+      resolve(URL.createObjectURL(blob));
+    });
+  });
+};
+
+export { initMarkerPatternCreator, createPatternURL };

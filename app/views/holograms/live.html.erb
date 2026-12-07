@@ -5,4 +5,9 @@
   window.holoDepth =  "<%= @depthUrl %>";
   window.holoQRPatt = `${window.location.protocol}//${window.location.host}/holograms/<%= @hologram.id %>/pattern.txt`;
   window.holoBackground = "<%= @hologram.background.blank? ? "#00B050" : @hologram.background %>";
+  <% if @screen_qrcode_png %>
+  // Scanned from a screen: track the screen QR code and stand the hologram up
+  window.holoScreenQR = `<%= @screen_qrcode_png.squish %>`;
+  window.holoTableMarker = `<%= @marker_png.squish %>`;
+  <% end %>
 </script>

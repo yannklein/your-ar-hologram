@@ -6,7 +6,7 @@ require 'barby/outputter/png_outputter'
 require 'rmagick'
 
 class HologramsController < ApplicationController
-  skip_before_action :authenticate_user!, only: [:index, :pattern, :live, :show]
+  skip_before_action :authenticate_user!, only: [:index, :pattern, :live, :screen, :show]
   # protect_from_forgery except: :show
 
   def index
@@ -22,12 +22,24 @@ class HologramsController < ApplicationController
   def show
     @hologram = Hologram.find(params['id'])
     @marker_png = create_marker(@hologram.qr_code)
+    # Variant shown on screens: it opens the hologram standing up, facing the viewer
+    @screen_marker_png = create_marker(create_raw_qrcode(@hologram.id, screen: true))
   end
 
   def live
     @hologram = Hologram.find(params['id'])
     @videoUrl = create_cloudinary_url(@hologram.video)
     @depthUrl = @hologram.photo? ? create_cloudinary_url(@hologram.depth_img) : nil
+  end
+
+  # Same as live, but for the QR code displayed on a (vertical) screen
+  def screen
+    live
+    # Raw screen QR code: the AR pattern is built from it in the browser
+    @screen_qrcode_png = to_png(create_raw_qrcode(@hologram.id, screen: true))
+    # Printed marker, laid on the virtual table under the hologram
+    @marker_png = create_marker(@hologram.qr_code)
+    render :live
   end
 
   def new
@@ -123,9 +135,9 @@ class HologramsController < ApplicationController
     "#{baseURL}#{media.identifier.split(/\//)[0..-3].concat(["h_720", media.identifier.split(/\//)[-1]]).join("/")}"
   end
 
-  def create_raw_qrcode(new_holo_id)
-    # Produce the hologram live url
-    hologram_live_url = live_url(new_holo_id, protocol: "https")
+  def create_raw_qrcode(new_holo_id, screen: false)
+    # Produce the hologram live url (or its screen variant)
+    hologram_live_url = screen ? screen_url(new_holo_id, protocol: "https") : live_url(new_holo_id, protocol: "https")
     # Create the QR code PGN image
     barcode = Barby::QrCode.new(hologram_live_url, level: :q, size: 5)
     Base64.encode64(barcode.to_png(xdim: 5))

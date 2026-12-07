@@ -26,7 +26,7 @@
   </div>
   <div class="hologram-info">
     <div id="hologram-qrcode">
-      <%= image_tag @marker_png %>
+      <%= image_tag @screen_marker_png %>
       <div>
         <div class="hologram-qrcode-action">
           <%= link_to 'print', :onclick => 'window.print();return false;', class:'button-text-light-blue' do %>
@@ -73,17 +73,11 @@
   </div>
   <div class="hologram-demo">
     <h2>Try it 🎥</h2>
-    <p>Scan the QR code above with your smartphone, enter the webpage that pops-up and point the virtual QR code card below. (grab the virtual QR code to rotate it)</p>
+    <p>Scan the QR code above with your smartphone, enter the webpage that pops-up and point your phone at the QR code again: the hologram pops out of your screen, standing on a mini table.</p>
+    <p>Print it (or download it) to get the version meant to lie on a table, the hologram then stands right on top of it.</p>
     <p>Or have a peek at what it looks in <%= link_to "this simulation", live_path(mode: 'simulation') %> (<strong>Note:</strong> click on the QR code of the video if the hologram doesn't show up)</p>
-    <div class="digital-qr-frame">
-      <div class="digital-qr">
-      </div>
-    </div>
   </div>
 </div>
-<script>
-  window.qrcode = `<%= @marker_png %>`;
-</script>
 
 <!-- Code for qr code printing -->
 <h1 class='qr-print'><%= @hologram.title %></h1>

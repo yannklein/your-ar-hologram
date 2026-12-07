@@ -267,7 +267,72 @@ const addHoloMeshPhoto = async (subScene) => {
   subScene.add( points );
 };
 
-const initThree = (holoVideo, qrcodePatt, isSimulation = false) => {
+// Scene for a QR code scanned on a vertical screen: a mini table pops out of
+// the screen, with the printed QR code lying on it and the hologram on top.
+// Returns the group the hologram must be added to.
+const addScreenStage = (arWorldRoot, tableMarker) => {
+  // The marker lies in its XZ plane, Y pointing out of it (towards the viewer
+  // when on a screen) and -Z pointing to the top of the QR code. Turning the
+  // stage by -90° around X makes its Y axis point up the screen and its Z axis
+  // point out of the screen: the hologram then stands up and faces the viewer.
+  const stage = new THREE.Group();
+  stage.rotation.x = - Math.PI / 2;
+  // Keep the whole thing smaller than the printed version: it comes towards the phone
+  stage.scale.multiplyScalar(0.6);
+  arWorldRoot.add(stage);
+
+  // Table (in marker width units), its top just under the screen QR code
+  const topY = -0.6;
+  const width = 3.6;
+  const depth = 3.2;
+  const thickness = 0.12;
+  const legHeight = 1.2;
+  const woodMaterial = new THREE.MeshLambertMaterial({ color: 0x7a5230 });
+  const legMaterial = new THREE.MeshLambertMaterial({ color: 0x553820 });
+
+  // Light so that the table faces get some shading (on top of the ambient light)
+  const sun = new THREE.DirectionalLight(0xffffff, 0.5);
+  sun.position.set(1, 3, depth / 2 + 2);
+  sun.target.position.set(0, topY, depth / 2);
+  stage.add(sun);
+  stage.add(sun.target);
+
+  const tableTop = new THREE.Mesh(new THREE.BoxGeometry(width, thickness, depth), woodMaterial);
+  tableTop.position.set(0, topY - thickness / 2, depth / 2);
+  stage.add(tableTop);
+
+  const legSize = 0.14;
+  const legGeometry = new THREE.BoxGeometry(legSize, legHeight, legSize);
+  [-1, 1].forEach((sideX) => {
+    [-1, 1].forEach((sideZ) => {
+      const leg = new THREE.Mesh(legGeometry, legMaterial);
+      leg.position.set(
+        sideX * (width / 2 - legSize),
+        topY - thickness - legHeight / 2,
+        depth / 2 + sideZ * (depth / 2 - legSize)
+      );
+      stage.add(leg);
+    });
+  });
+
+  // Where the hologram stands: the printed QR code on the table
+  const holoSpot = new THREE.Group();
+  // photos (depth mesh) are built 2 units behind their QR code, leave them room
+  holoSpot.position.set(0, topY, window.holoDepth ? depth - 0.8 : depth / 2);
+  stage.add(holoSpot);
+
+  const tableQR = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load(tableMarker) })
+  );
+  tableQR.rotation.x = - Math.PI / 2;
+  tableQR.position.y = 0.005; // avoid z-fighting with the table top
+  holoSpot.add(tableQR);
+
+  return holoSpot;
+};
+
+const initThree = (holoVideo, qrcodePatt, isSimulation = false, options = {}) => {
   //Error if not WebGL compatible
   // if ( WEBGL.isWebGLAvailable() === false ) {
   //     document.body.appendChild( WEBGL.getWebGLErrorMessage() );
@@ -339,7 +404,11 @@ const initThree = (holoVideo, qrcodePatt, isSimulation = false) => {
   // logo.rotation.x = - Math.PI / 2;
   // all.add(logo);
 
-  arWorldRoot.add(all);
+  if (options.screen) {
+    addScreenStage(arWorldRoot, options.tableMarker).add(all);
+  } else {
+    arWorldRoot.add(all);
+  }
 
   //////////////////////////////////////////////////////////////////////////////////
   //    render the whole thing on the page

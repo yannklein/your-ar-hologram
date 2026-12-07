@@ -5,6 +5,7 @@ Rails.application.routes.draw do
   resources :holograms
   get 'welcome', to: 'holograms#welcome', as: :welcome
   get 'holograms/:id/live', to: 'holograms#live', as: :live
+  get 'holograms/:id/screen', to: 'holograms#screen', as: :screen
   get 'holograms/:id/pattern.:format' => 'holograms#pattern'
   get 'holograms/:id/colorpick', to: 'holograms#color_pick', as: :color_pick
   get 'holograms/:id/reset_qr_code', to: 'holograms#reset_qr_code', as: :reset_qr_code

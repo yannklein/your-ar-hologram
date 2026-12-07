@@ -1,7 +1,6 @@
 import "bootstrap";
-import { initDigitalQRcode } from '../components/digital_qrcode';
 import { initThree } from '../plugins/initThree';
-import { initMarkerPatternCreator } from '../components/marker_pattern_creator';
+import { initMarkerPatternCreator, createPatternURL } from '../components/marker_pattern_creator';
 import { initVideoForm } from '../components/video_form';
 import { createPicker } from '../vendor/colorPicker';
 
@@ -10,12 +9,15 @@ const queryString = window.location.search;
 const params = new URLSearchParams(queryString);
 const isSimulation = params.get("mode") === 'simulation';
 
-if (window.qrcode) {
-  initDigitalQRcode(window.qrcode);
-}
-
 if (document.querySelector(".live-hologram")) {
-  initThree(window.holoVideo, window.holoQRPatt, isSimulation);
+  if (window.holoScreenQR && !isSimulation) {
+    // QR code scanned on a screen: track that QR code, hologram stands up facing the viewer
+    createPatternURL(window.holoScreenQR).then((screenPatt) => {
+      initThree(window.holoVideo, screenPatt, isSimulation, { screen: true, tableMarker: window.holoTableMarker });
+    });
+  } else {
+    initThree(window.holoVideo, window.holoQRPatt, isSimulation);
+  }
 }
 
 if (window.QRForPattern) {
