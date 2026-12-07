@@ -72,15 +72,14 @@
 
 .hologram-description {
   flex-grow: 1;
-  img {
+  .holo-thumb-large {
     height: 20vw;
-    width: 100%;
-    object-fit: cover;
-    object-position: 50% 0%;
-    background-color: black;
-    box-shadow: 0 10px 15px -2px rgba(0,0,0,0.5); 
+    box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.8), 0 10px 15px -2px rgba(0, 0, 0, 0.5);
     margin-bottom: 16px;
-    // opacity: 0.5;
+    img {
+      // the video is not cropped on the face: keep the top of the frame
+      object-position: 50% 0%;
+    }
   }
 }
 
@@ -188,7 +187,7 @@
   }
 
   .hologram-description {
-    img {
+    .holo-thumb-large {
       display: none;
     }
     h3 {
